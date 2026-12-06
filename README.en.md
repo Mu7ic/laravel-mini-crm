@@ -2,6 +2,8 @@
 
 [Русская версия](README.md)
 
+![Sales pipeline: deals on a board by stage](https://raw.githubusercontent.com/Mu7ic/laravel-mini-crm/main/art/pipeline.jpg)
+
 A small CRM for a sales team: companies, contacts, deals on a pipeline board, tasks and a change
 history. It runs on Laravel 13 and Filament 5 and shows how roles, access rules, drag-and-drop
 stages, website lead capture and manager reports fit together in a real project.
@@ -28,6 +30,12 @@ or as the head of sales. The data is shared and resets every night. The interfac
 - **Website leads.** `POST /api/leads` creates a contact, a company, a deal in the first stage, a
   note with the message and a call-back task due within an hour. The lead goes to the manager with
   the fewest open deals.
+
+## Screenshots
+
+![Dashboard: open pipeline, forecast, revenue by month and lost reasons](https://raw.githubusercontent.com/Mu7ic/laravel-mini-crm/main/art/dashboard.jpg)
+
+![A deal with its change history](https://raw.githubusercontent.com/Mu7ic/laravel-mini-crm/main/art/deal.jpg)
 
 ## Roles
 
