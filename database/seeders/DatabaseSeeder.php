@@ -195,6 +195,22 @@ class DatabaseSeeder extends Seeder
                 $deal->forceFill(['created_at' => $createdAt, 'updated_at' => $closedAt ?? $createdAt, 'closed_at' => $closedAt])->saveQuietly();
                 $deal->events()->update(['created_at' => $createdAt, 'user_id' => $company->owner_id]);
 
+                // The deal was created straight in its final stage, so replay the moves it made to get there.
+                $openKeys = ['new', 'qualified', 'negotiation', 'proposal'];
+                $reached = $isClosed ? $openKeys : array_slice($openKeys, 0, (int) array_search($stageKey, $openKeys, true) + 1);
+                $end = $closedAt ?? CarbonImmutable::now()->subHours(2);
+                $step = intdiv(max(1, $end->getTimestamp() - $createdAt->getTimestamp()), count($reached) + 1);
+
+                for ($move = 1; $move < count($reached); $move++) {
+                    DealEvent::query()->create([
+                        'deal_id' => $deal->getKey(),
+                        'user_id' => $company->owner_id,
+                        'type' => DealEventType::StageChanged,
+                        'data' => ['from' => $stages[$reached[$move - 1]]->name, 'to' => $stages[$reached[$move]]->name],
+                        'created_at' => $createdAt->addSeconds($step * $move),
+                    ]);
+                }
+
                 if ($closedAt !== null) {
                     DealEvent::query()->create([
                         'deal_id' => $deal->getKey(),
@@ -205,13 +221,13 @@ class DatabaseSeeder extends Seeder
                     ]);
                 }
 
-                $this->notesAndTasks($deal, $createdAt, $today, $closedAt, $head);
+                $this->notesAndTasks($deal, $createdAt, $today, $closedAt, $head, $createdAt->addSeconds(intdiv($step, 2)), $end->subHour());
                 $dealNumber++;
             }
         }
     }
 
-    private function notesAndTasks(Deal $deal, CarbonImmutable $createdAt, CarbonImmutable $today, ?CarbonImmutable $closedAt, ?User $head): void
+    private function notesAndTasks(Deal $deal, CarbonImmutable $createdAt, CarbonImmutable $today, ?CarbonImmutable $closedAt, ?User $head, CarbonImmutable $firstNoteAt, CarbonImmutable $lastNoteAt): void
     {
         $notes = [
             'Созвонились, клиенту важно запуститься до конца квартала.',
@@ -220,11 +236,7 @@ class DatabaseSeeder extends Seeder
             'Попросили скидку за предоплату, обсудим на встрече.',
         ];
 
-        Note::query()->create([
-            'deal_id' => $deal->getKey(),
-            'author_id' => $deal->owner_id,
-            'body' => $notes[mt_rand(0, count($notes) - 1)],
-        ]);
+        $this->note($deal, $deal->owner_id, $notes[mt_rand(0, count($notes) - 1)], $firstNoteAt);
 
         if ($closedAt !== null) {
             Task::query()->create([
@@ -236,8 +248,6 @@ class DatabaseSeeder extends Seeder
                 'due_at' => $createdAt->addDay(),
                 'completed_at' => $createdAt->addDay(),
             ]);
-
-            DealEvent::query()->where('deal_id', $deal->getKey())->where('type', DealEventType::NoteAdded)->update(['created_at' => $createdAt->addHours(2)]);
 
             return;
         }
@@ -261,12 +271,20 @@ class DatabaseSeeder extends Seeder
         ]);
 
         if (mt_rand(0, 2) === 0 && $head !== null) {
-            Note::query()->create([
-                'deal_id' => $deal->getKey(),
-                'author_id' => $head->getKey(),
-                'body' => 'Проверьте маржинальность перед отправкой КП.',
-            ]);
+            $this->note($deal, $head->id, 'Проверьте маржинальность перед отправкой КП.', $lastNoteAt);
         }
+    }
+
+    /**
+     * Adds a note dated in the past, together with its entry in the deal history.
+     */
+    private function note(Deal $deal, ?int $authorId, string $body, CarbonImmutable $at): void
+    {
+        $note = Note::query()->create(['deal_id' => $deal->id, 'author_id' => $authorId, 'body' => $body]);
+        $note->forceFill(['created_at' => $at, 'updated_at' => $at])->saveQuietly();
+
+        DealEvent::query()->where('deal_id', $deal->id)->where('type', DealEventType::NoteAdded)
+            ->latest('id')->first()?->forceFill(['created_at' => $at])->save();
     }
 
     private function phone(): string
