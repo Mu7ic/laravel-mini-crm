@@ -57,6 +57,17 @@ php artisan serve
 есть руководитель `head@example.com` и менеджер `manager@example.com`, пароль у обоих
 `password`.
 
+### Через Docker
+
+```bash
+cp .env.example .env    # задайте APP_KEY, APP_URL и при желании CRM_DEMO=true
+docker compose up -d --build
+```
+
+CRM откроется на http://localhost:8080 (порт меняется переменной `CRM_HTTP_PORT`). База SQLite
+лежит в томе `storage`, при первом запуске создаются таблицы, а в режиме демо ещё и данные.
+Отдельный контейнер запускает планировщик.
+
 ## Приём заявок
 
 Задайте токен в `.env`:

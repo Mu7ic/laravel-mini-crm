@@ -58,6 +58,17 @@ SQLite is the default; set another database in `.env` if you prefer. After `db:s
 in as the head of sales `head@example.com` or the manager `manager@example.com`, both with the
 password `password`.
 
+### With Docker
+
+```bash
+cp .env.example .env    # set APP_KEY, APP_URL and optionally CRM_DEMO=true
+docker compose up -d --build
+```
+
+The CRM opens at http://localhost:8080 (change the port with `CRM_HTTP_PORT`). The SQLite
+database lives in the `storage` volume. The first start creates the tables, plus demo data in demo
+mode. A separate container runs the scheduler.
+
 ## Website leads
 
 Set a token in `.env`:
