@@ -1,58 +1,112 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Mini CRM на Laravel и Filament
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+[English version](README.en.md)
 
-## About Laravel
+Небольшая CRM для отдела продаж: компании, контакты, сделки с воронкой, задачи и история изменений.
+Написана на Laravel 13 и Filament 5 и показывает, как в таких проектах устроены роли, доступы,
+перетаскивание по этапам, приём заявок с сайта и отчёты для руководителя.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+**Демо:** [crm.devfolio.su](https://crm.devfolio.su). Войти можно одной кнопкой как менеджер или как
+руководитель. Данные общие для всех и каждую ночь сбрасываются к исходным.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Что умеет
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Воронка.** Сделки на доске по этапам, карточку можно перетащить в другую колонку или поменять
+  порядок внутри колонки. При переносе в «Проиграна» система спрашивает причину. Руководитель
+  может посмотреть доску любого менеджера.
+- **Сделки.** Сумма, источник, ожидаемая дата закрытия, ответственный. Кнопки «Выиграна»,
+  «Проиграна» и «Вернуть в работу». Дата закрытия и причина проигрыша ставятся сами.
+- **История.** Каждое изменение этапа, суммы или ответственного, заметка и закрытая задача
+  записываются в ленту сделки с автором и временем.
+- **Задачи.** Звонки, встречи, письма и дела с дедлайном. Вкладки «Сегодня», «Предстоящие» и
+  «Выполненные», счётчик просроченных в меню.
+- **Компании и контакты.** ИНН проверяется по контрольной сумме, контакты привязаны к компании.
+- **Главная.** Сумма сделок в работе, прогноз с учётом вероятности этапа, выигрыш за месяц,
+  конверсия за 90 дней, график по месяцам, причины проигрышей и задачи на сегодня. Руководитель
+  видит ещё и результаты команды.
+- **Заявки с сайта.** `POST /api/leads` создаёт контакт, компанию, сделку в первом этапе,
+  заметку с текстом обращения и задачу перезвонить в течение часа. Заявка достаётся менеджеру,
+  у которого меньше всего открытых сделок.
 
-## Learning Laravel
+## Роли
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+| | Менеджер | Руководитель |
+|---|---|---|
+| Сделки | только свои | все, может передать другому |
+| Задачи | только свои | все |
+| Компании и контакты | видит все, правит свои | все |
+| Удаление сделок, компаний и контактов | — | да |
+| Этапы воронки и команда | — | настраивает |
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Права проверяются в политиках, а не только скрытием кнопок, поэтому менеджер не откроет чужую
+сделку и по прямой ссылке.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Установка
 
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Нужны PHP 8.3 или новее, Composer и Node.js.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/Mu7ic/laravel-mini-crm.git
+cd laravel-mini-crm
+composer setup
+php artisan db:seed
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+По умолчанию используется SQLite, другую базу можно указать в `.env`. После `db:seed` в системе
+есть руководитель `head@example.com` и менеджер `manager@example.com`, пароль у обоих
+`password`.
 
-## Contributing
+## Приём заявок
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Задайте токен в `.env`:
 
-## Code of Conduct
+```dotenv
+CRM_LEAD_TOKEN=длинная-случайная-строка
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Пока токен пустой, адрес отвечает 404. Пример запроса:
 
-## Security Vulnerabilities
+```bash
+curl -X POST https://crm.example.com/api/leads \
+  -H "Authorization: Bearer $CRM_LEAD_TOKEN" \
+  -H "Accept: application/json" \
+  -d name="Анна Морозова" \
+  -d email=anna@example.com \
+  -d company="ООО «Север»" \
+  -d message="Нужен личный кабинет для дилеров" \
+  -d page=https://example.com/services
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Обязательно имя и email или телефон. В ответ приходит `201` и `{"deal_id": 39}`. С одного IP
+принимается не больше 10 заявок в минуту. Если повторно пишет тот же человек, новый контакт не
+создаётся, сделка привязывается к уже существующему.
 
-## License
+Токен хранится на сервере, который отправляет заявку, а не в коде страницы. Обычно форма на сайте
+отправляет данные на свой бэкенд, а тот уже вызывает CRM.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Режим демо
+
+`CRM_DEMO=true` включает кнопки входа без пароля, плашку сверху и сброс базы каждую ночь в 04:00
+(нужен запущенный `php artisan schedule:work` или cron). Команду в демо изменить нельзя. На
+рабочей установке оставьте `CRM_DEMO=false`.
+
+## Разработка
+
+```bash
+php artisan test
+vendor/bin/phpstan analyse
+vendor/bin/pint
+```
+
+PHPStan работает на максимальном уровне.
+
+## Автор
+
+Проект написан [Mu7ic](https://devfolio.su). Делаю на Laravel CRM, личные кабинеты, админки и
+интеграции под задачи бизнеса. Если нужна система под ваш процесс продаж, пишите через
+[devfolio.su](https://devfolio.su/contact).
+
+## Лицензия
+
+MIT, подробнее в файле [LICENSE](LICENSE).

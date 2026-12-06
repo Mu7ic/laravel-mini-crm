@@ -1,9 +1,9 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "mu7ic/laravel-mini-crm",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "A small CRM for a sales team built with Laravel and Filament: pipeline board, deals, tasks, website leads and reports.",
+    "keywords": ["laravel", "filament", "crm", "sales", "pipeline"],
     "license": "MIT",
     "require": {
         "php": "^8.3",

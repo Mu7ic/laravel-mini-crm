@@ -171,7 +171,12 @@ class DatabaseSeeder extends Seeder
             for ($position = 0; $position < $count; $position++) {
                 $company = $companies[$dealNumber % $companies->count()];
                 $isClosed = $stage->isClosed();
-                $createdAt = $today->subDays($isClosed ? mt_rand(20, 95) : mt_rand(1, 30))->setTime(mt_rand(9, 18), mt_rand(0, 59));
+                $daysAgo = match (true) {
+                    ! $isClosed => mt_rand(1, 30),
+                    $position < 2 => mt_rand(10, 18),
+                    default => mt_rand(20, 95),
+                };
+                $createdAt = $today->subDays($daysAgo)->setTime(mt_rand(9, 18), mt_rand(0, 59));
                 $closedAt = $isClosed ? $createdAt->addDays(mt_rand(7, 25))->min($today->subDay()->setTime(17, 0)) : null;
 
                 $deal = Deal::query()->create([

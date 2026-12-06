@@ -32,5 +32,7 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="CRM_DEMO" value="false"/>
+        <env name="CRM_LEAD_TOKEN" value=""/>
     </php>
 </phpunit>
